@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طباعة ملصقات الأسعار</title>
+<style>
+:root{--ink:#1d2433;--mut:#667085;--line:#d9dee7;--bg:#f4f6f9;--pane:#fff;--acc:#0f766e;--accbg:#e6f4f2;--bad:#b42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Tahoma,Arial,sans-serif}
+#app{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:20px;margin:0}
+.status{color:var(--mut);font-size:14px}
+.status b{color:var(--acc)}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--pane);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,.btn:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.primary:disabled{opacity:.4;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:1fr 330px;gap:14px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.pane{background:var(--pane);border:1px solid var(--line);border-radius:10px;padding:14px}
+.pane h2{font-size:15px;margin:0 0 10px}
+input[type=text],input[type=number]{font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+#q{font-size:18px;direction:ltr;text-align:left}
+.hint{color:var(--mut);font-size:13px;margin-top:6px}
+.msg{min-height:22px;margin-top:8px;font-size:14px}
+.msg.err{color:var(--bad)}
+.msg.ok{color:var(--acc)}
+.res{margin-top:6px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.res:empty{display:none}
+.res div{padding:8px 11px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.res div:last-child{border-bottom:0}
+.res div:hover{background:var(--accbg)}
+.res small{color:var(--mut);direction:ltr}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:13px}
+td.bc{direction:ltr;text-align:right;color:var(--mut);font-size:12px}
+td input{width:64px;padding:5px 6px;text-align:center}
+td button{padding:3px 9px;color:var(--bad)}
+.old{text-decoration:line-through;color:var(--mut)}
+.empty{color:var(--mut);padding:18px 4px;text-align:center}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.set label{font-size:13px;color:var(--mut);display:block;margin-bottom:3px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.pv{margin-top:14px;background:#e9edf2;border-radius:8px;padding:14px;display:flex;justify-content:center;overflow:hidden}
+.pvbox{position:relative;background:#fff;box-shadow:0 0 0 1px #b8c0cc}
+.pvbox .lbl{position:absolute;top:0;left:0;transform-origin:top left}
+
+/* ---- الملصق (مقاسه بالمليمتر) ---- */
+.lbl{width:var(--w);height:var(--h);overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:0 2.2mm;direction:ltr;color:#000;background:#fff;font-family:Arial,Tahoma,sans-serif;font-weight:700}
+.lbl .mat,.lbl .bnum{font-size:var(--mf,2.5mm);line-height:1.1;text-align:center;white-space:nowrap;position:relative;left:var(--ox,0mm);top:var(--oy,0mm)}
+.lbl.xn1.two,.lbl.xn2.two{justify-content:flex-start;padding-top:calc(var(--hn) * .045mm)}
+.lbl.xn1 .row,.lbl.xn2 .row{line-height:1.08}
+.lbl.xn1.two .row{font-size:min(calc(var(--hn) * .27mm),calc((var(--w) - 4.4mm) / 5.6))}
+.lbl.xn2.two .row{font-size:min(calc(var(--hn) * .24mm),calc((var(--w) - 4.4mm) / 5.6))}
+.lbl.xn1.one .row,.lbl.xn2.one .row{font-size:min(calc(var(--hn) * .34mm),calc((var(--w) - 4.4mm) / 5.6))}
+.lbl.frame{box-shadow:inset 0 0 0 .35mm #000}
+.lbl .row{position:relative;left:var(--ox,0mm);top:var(--oy,0mm);display:flex;justify-content:space-between;align-items:center;line-height:1.2;white-space:nowrap}
+.lbl.two .row{font-size:min(calc(var(--hn) * .33mm),calc((var(--w) - 4.4mm) / 5.6))}
+.lbl.one .row{font-size:min(calc(var(--hn) * .4mm),calc((var(--w) - 4.4mm) / 5.6))}
+.lbl .strike .num{text-decoration:line-through}
+#sheet{display:none}
+#sheet .pg{position:relative;overflow:hidden}
+#sheet .pg .lbl{position:absolute;top:0;left:0;transform-origin:0 0}
+@media print{
+  html,body{background:#fff}
+  #app{display:none!important}
+  #sheet{display:block!important}
+  #sheet .pg{break-after:page;page-break-after:always}
+  #sheet .pg:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+<style id="pagecss">@page{size:32mm 16mm;margin:0}</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>طباعة ملصقات الأسعار</h1>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span class="status" id="status">لم يتم تحميل ملف الأسعار</span>
+      <label class="btn">تحميل ملف الأسعار (CSV)<input id="file" type="file" accept=".csv,.txt" hidden></label>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="pane">
+        <h2>إضافة صنف</h2>
+        <input id="q" type="text" autocomplete="off" placeholder="امسح الباركود أو اكتبه (أو كود المادة / الوصف)" disabled>
+        <div class="hint">اضغط Enter بعد المسح. كل مسحة تضيف ملصقاً واحداً لنفس الصنف.</div>
+        <div class="msg" id="msg"></div>
+        <div class="res" id="res"></div>
+      </div>
+
+      <div class="pane" style="margin-top:14px">
+        <h2>الملصقات المطلوب طباعتها</h2>
+        <div id="qwrap"></div>
+        <div class="bar">
+          <span id="total" class="status"></span>
+          <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <label class="chk" style="margin:0"><input type="checkbox" id="instant"> طباعة فورية</label>
+            <button id="clear">تفريغ القائمة</button>
+            <button id="print" class="primary" disabled>طباعة</button>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="pane">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">إعدادات الملصق</h2>
+          <span style="display:flex;gap:6px"><button id="setpin" style="padding:4px 10px;font-size:13px">رمز الحماية</button><button id="togset" style="padding:4px 10px;font-size:13px">إخفاء الإعدادات</button></span>
+        </div>
+        <div id="setbody" style="margin-top:10px">
+        <div class="set">
+          <div><label for="w">العرض (مم)</label><input id="w" type="number" min="10" max="120" step="0.5" value="32"></div>
+          <div><label for="h">الارتفاع (مم)</label><input id="h" type="number" min="8" max="120" step="0.5" value="16"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="ar" checked> أرقام عربية (٠١٢٣)</label>
+        <div class="set" style="margin-top:8px">
+          <div><label for="ox">إزاحة أفقية (مم)</label><input id="ox" type="number" min="-10" max="10" step="0.5" value="0"></div>
+          <div><label for="oy">إزاحة عمودية (مم)</label><input id="oy" type="number" min="-10" max="10" step="0.5" value="0"></div>
+        </div>
+        <div style="margin-top:8px"><label for="rot" style="font-size:13px;color:var(--mut);display:block;margin-bottom:3px">تدوير الطباعة (إذا طلعت مقلوبة أو بالطول)</label><select id="rot" style="font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff"><option value="0">بدون تدوير</option><option value="90">تدوير 90° (مع عقارب الساعة)</option><option value="270">تدوير 270° (عكس عقارب الساعة)</option><option value="180">تدوير 180°</option></select></div>
+        <label class="chk"><input type="checkbox" id="autopage"> لا تحدد مقاس الورق: أختاره من نافذة الطباعة (نفس ورق البرنامج القديم)</label>
+        <label class="chk"><input type="checkbox" id="frame"> إطار تجريبي (لمعرفة حدود الملصق على الطابعة)</label>
+        <label class="chk"><input type="checkbox" id="showmat"> طباعة رقم المادة (Material) أعلى الملصق</label>
+        <label class="chk"><input type="checkbox" id="showbc"> طباعة رقم الباركود على الملصق</label>
+        <label class="chk"><input type="checkbox" id="oneline"> طباعة السعر الحالي فقط (بدون السعر القديم)</label>
+        <label class="chk"><input type="checkbox" id="oldonly"> طباعة السعر القديم فقط (بدون السعر الجديد)</label>
+        <div class="set" style="margin-top:8px">
+          <div><label for="dpi">دقة الطابعة (dpi)</label><select id="dpi" style="font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff"><option value="203" selected>203</option><option value="300">300</option></select></div>
+          <div style="display:flex;align-items:flex-end"><button id="pdf" style="width:100%" disabled>تصدير PDF</button></div>
+        </div>
+        <div class="hint">الطريقة الثانية: يصدّر ملف PDF صفحاته بمقاس الملصق بالضبط (صور أبيض وأسود حادة)، وتطبعه من Adobe Reader أو SumatraPDF أو Edge.</div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+          <label class="chk" style="margin-top:0"><input type="checkbox" id="btmode"> طباعة مباشرة بالبلوتوث (بدون نافذة الطباعة)</label>
+          <div class="set" style="margin-top:8px">
+            <div><label for="btlang">لغة الطابعة</label><select id="btlang" style="font:inherit;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff"><option value="TSPL" selected>TSPL</option><option value="ESC">ESC/POS</option><option value="ZPL">ZPL</option></select></div>
+            <div><label for="btgap">فاصل الملصق GAP (مم)</label><input id="btgap" type="number" min="0" max="10" step="0.5" value="2"></div>
+            <div><label for="btchunk">حجم الدفعة (بايت)</label><input id="btchunk" type="number" min="20" max="512" step="10" value="100"></div>
+            <div style="display:flex;align-items:flex-end"><label class="chk" style="margin:0 0 10px"><input type="checkbox" id="btinv"> عكس الألوان</label></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="btconnect" style="flex:1">اختيار الطابعة</button><button id="bttest" style="flex:1">ملصق تجريبي</button></div>
+          <div class="hint" id="btstat">غير متصل. يعمل مع Chrome على أندرويد أو ويندوز (طابعة بلوتوث BLE).</div>
+        </div>
+        <div class="pv"><div class="pvbox" id="pvbox"></div></div>
+        <div class="hint">المعاينة مكبّرة. في نافذة الطباعة: الهوامش «None»، المقياس 100، وحدد مقاس الورق 32×16 من إعدادات الطابعة.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="sheet"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var rows=[], idx={}, queue=[];
+
+/* ---------- أدوات ---------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function norm(b){return String(b||"").trim().replace(/^0+/,"")}
+function num(v){var n=parseFloat(String(v==null?"":v).replace(/[,\s]/g,""));return isFinite(n)?n:null}
+function fmt(n,arabic){
+  var s=String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return arabic?s.replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d]}):s;
+}
+function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+
+/* ---------- قراءة CSV ---------- */
+function parseCSV(t){
+  var out=[],row=[],f="",q=false,i=0,c;
+  for(;i<t.length;i++){
+    c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c==='"') q=true;
+    else if(c===","){row.push(f);f=""}
+    else if(c==="\n"){row.push(f);out.push(row);row=[];f=""}
+    else if(c!=="\r") f+=c;
+  }
+  if(f!==""||row.length){row.push(f);out.push(row)}
+  return out;
+}
+function decode(buf){
+  try{return new TextDecoder("utf-8",{fatal:true}).decode(buf)}
+  catch(e){return new TextDecoder("windows-1256").decode(buf)}
+}
+function ingest(text,name){
+  text=text.replace(/^\uFEFF/,"");
+  var t=parseCSV(text); if(t.length<2) throw new Error("الملف فارغ");
+  var head=t[0].map(function(h){return h.trim().toUpperCase()});
+  var ci=function(n){return head.indexOf(n)};
+  var iB=ci("BARCODE"), iF=ci("FULL_PRICE");
+  if(iB<0||iF<0) throw new Error("لم أجد العمودين BARCODE و FULL_PRICE في الملف");
+  var iM=ci("MATERIAL"),iBr=ci("BRAND"),iD=ci("DESC"),iS=ci("SPECIAL_PRICE"),iC=ci("CURRENCY");
+  rows=[];idx={};
+  for(var r=1;r<t.length;r++){
+    var x=t[r]; if(!x[iB]||!x[iB].trim()) continue;
+    var o={bc:x[iB].trim(),mat:iM>=0?x[iM].trim():"",brand:iBr>=0?x[iBr].trim():"",
+      desc:iD>=0?x[iD].trim():"",full:num(x[iF]),sp:iS>=0?num(x[iS]):null,cur:iC>=0&&x[iC].trim()?x[iC].trim():"ل.س"};
+    if(o.full==null) continue;
+    rows.push(o); idx[norm(o.bc)]=o;
+  }
+  queue=[]; draw();
+  $("status").innerHTML="الملف: <b>"+esc(name)+"</b> — "+rows.length+" صنف";
+  $("q").disabled=false; $("q").focus();
+}
+
+/* ---------- الملصق ---------- */
+function labelHTML(o){
+  var ar=$("ar").checked, w=num($("w").value)||32, h=num($("h").value)||16;
+  var two=o.sp!=null&&o.sp<o.full&&!$("oneline").checked&&!$("oldonly").checked;
+  var cur=esc(o.cur);
+  var cls=two?"two":"one";
+  var st='style="--w:'+w+'mm;--h:'+h+'mm;--hn:'+h+';--ox:'+(num($("ox").value)||0)+'mm;--oy:'+(num($("oy").value)||0)+'mm"';
+  if($("frame").checked) cls+=" frame";
+  var bn=$("showbc").checked&&o.bc?String(o.bc).trim():"";
+  var mat=$("showmat").checked&&o.mat?String(o.mat):"";
+  var xn=(mat?1:0)+(bn?1:0);
+  if(xn){ cls+=" xn"+xn; st=st.slice(0,-1)+';--mf:'+Math.min(h*(xn===2?.13:.16),(w-4.4)/(Math.max(mat.length,bn.length,6)*.62)).toFixed(2)+'mm"'; }
+  var r=function(p,c){return '<div class="row '+(c||"")+'"><span class="cur">'+cur+'</span><span class="num">'+fmt(p,ar)+'</span></div>'};
+  return '<div class="lbl '+cls+'" '+st+'>'+(mat?'<div class="mat">'+esc(mat)+'</div>':'')+(two?r(o.full,"strike")+r(o.sp):r(o.sp!=null&&o.sp<o.full&&$("oneline").checked?o.sp:o.full))+(bn?'<div class="bnum">'+esc(bn)+'</div>':'')+'</div>';
+}
+function preview(o){
+  var w=num($("w").value)||32,h=num($("h").value)||16,k=Math.min(4,74/w);
+  var box=$("pvbox");
+  box.style.width=(w*k)+"mm"; box.style.height=(h*k)+"mm";
+  box.innerHTML=labelHTML(o||{full:3800,sp:null,cur:"ل.س",mat:"V24-1509120",bc:"3596654767200"});
+  var l=box.firstChild; l.style.transform="scale("+k+")";
+}
+
+/* ---------- القائمة ---------- */
+function draw(){
+  var w=$("qwrap");
+  if(!queue.length){ w.innerHTML='<div class="empty">لا توجد أصناف بعد. امسح باركود لإضافة ملصق.</div>'; }
+  else{
+    var h='<table><thead><tr><th>الصنف</th><th>الباركود</th><th>السعر</th><th>العدد</th><th></th></tr></thead><tbody>';
+    queue.forEach(function(it,i){
+      var o=it.o, two=o.sp!=null&&o.sp<o.full;
+      h+='<tr><td>'+esc(o.brand)+" "+esc(o.desc)+'<div class="hint" style="margin:0">'+esc(o.mat)+'</div></td>'+
+        '<td class="bc">'+esc(o.bc)+'</td>'+
+        '<td>'+(two?'<span class="old">'+fmt(o.full,false)+'</span> ':'')+'<b>'+fmt(two?o.sp:o.full,false)+'</b></td>'+
+        '<td><input type="number" min="1" max="999" value="'+it.n+'" data-i="'+i+'"></td>'+
+        '<td><button data-d="'+i+'" title="حذف">✕</button></td></tr>';
+    });
+    w.innerHTML=h+'</tbody></table>';
+  }
+  var t=queue.reduce(function(a,b){return a+b.n},0);
+  $("total").textContent=queue.length?("المجموع: "+t+" ملصق من "+queue.length+" صنف"):"";
+  $("print").disabled=!queue.length; $("pdf").disabled=!queue.length;
+  preview(queue.length?queue[queue.length-1].o:null);
+}
+function add(o){
+  if($("instant").checked){ var keep=queue; queue=[{o:o,n:1}]; try{ $("print").onclick(); }finally{ queue=keep; } preview(o); $("q").focus(); return; }
+  for(var i=0;i<queue.length;i++){ if(queue[i].o===o){queue[i].n++;draw();return} }
+  queue.push({o:o,n:1}); draw();
+}
+function say(t,c){var m=$("msg");m.textContent=t;m.className="msg "+(c||"")}
+
+/* ---------- البحث ---------- */
+function find(v){
+  v=v.trim(); if(!v) return [];
+  var n=norm(v), hit=idx[n];
+  if(hit) return [hit];
+  var u=v.toUpperCase();
+  var byMat=rows.filter(function(o){return o.mat.toUpperCase()===u});
+  if(byMat.length) return byMat;
+  var terms=u.split(/\s+/);
+  return rows.filter(function(o){
+    var s=(o.bc+" "+o.mat+" "+o.brand+" "+o.desc).toUpperCase();
+    return terms.every(function(t){return s.indexOf(t)>=0});
+  });
+}
+function showRes(list){
+  var r=$("res"); r.innerHTML="";
+  list.slice(0,40).forEach(function(o){
+    var d=document.createElement("div");
+    d.innerHTML='<span>'+esc(o.brand)+" "+esc(o.desc)+" — "+fmt(o.sp!=null&&o.sp<o.full?o.sp:o.full,false)+'</span><small>'+esc(o.bc)+'</small>';
+    d.onclick=function(){add(o);r.innerHTML="";$("q").value="";$("q").focus();say(($("instant").checked?"تمت الطباعة: ":"تمت إضافة: ")+o.desc,"ok")};
+    r.appendChild(d);
+  });
+}
+$("q").addEventListener("keydown",function(e){
+  if(e.key!=="Enter") return;
+  var v=this.value; if(!v.trim()) return;
+  var res=find(v);
+  if(!res.length){ say("لم أجد هذا الصنف في الملف: "+v,"err"); showRes([]); this.select(); return }
+  if(res.length===1){ add(res[0]); say(($("instant").checked?"تمت الطباعة: ":"تمت إضافة: ")+res[0].desc+" ("+fmt(res[0].sp!=null&&res[0].sp<res[0].full?res[0].sp:res[0].full,false)+" "+res[0].cur+")","ok"); this.value=""; showRes([]); return }
+  say(res.length+" نتيجة — اختر الصنف من القائمة"+(res.length>40?" (أول 40)":""),""); showRes(res);
+});
+
+/* ---------- الأحداث ---------- */
+$("qwrap").addEventListener("input",function(e){
+  var i=e.target.getAttribute("data-i"); if(i==null) return;
+  var n=parseInt(e.target.value,10); if(!(n>=1)) return;
+  queue[i].n=Math.min(n,999);
+  var t=queue.reduce(function(a,b){return a+b.n},0);
+  $("total").textContent="المجموع: "+t+" ملصق من "+queue.length+" صنف";
+});
+$("qwrap").addEventListener("click",function(e){
+  var d=e.target.getAttribute("data-d"); if(d==null) return;
+  queue.splice(+d,1); draw();
+});
+$("oneline").addEventListener("change",function(){ if(this.checked){ $("oldonly").checked=false; store("lp_oldonly","0"); draw(); } });
+$("oldonly").addEventListener("change",function(){ if(this.checked){ $("oneline").checked=false; store("lp_oneline","0"); draw(); } });
+$("clear").onclick=function(){queue=[];draw();say("","");$("q").focus()};
+["w","h","ox","oy","ar","showmat","showbc","oneline","oldonly","frame","autopage","instant","btmode","btinv","btgap","btchunk"].forEach(function(id){$(id).addEventListener("input",function(){
+  store("lp_"+id,this.type==="checkbox"?(this.checked?"1":"0"):this.value); draw();
+})});
+$("print").onclick=function(){
+  if(!queue.length) return;
+  if($("btmode").checked){ btPrintItems(queue); return; }
+  var w=num($("w").value)||32,h=num($("h").value)||16, html="";
+  var rot=parseInt($("rot").value,10)||0, odd=(rot===90||rot===270);
+  var pw=odd?h:w, ph=odd?w:h;
+  var tf={0:"none",90:"translateX("+h+"mm) rotate(90deg)",270:"translateY("+w+"mm) rotate(-90deg)",180:"translate("+w+"mm,"+h+"mm) rotate(180deg)"}[rot];
+  queue.forEach(function(it){
+    var l=labelHTML(it.o).replace('<div class="lbl ','<div style="transform:'+tf+'" class="lbl ');
+    l=l.replace(/^<div style="transform:[^"]*" class="lbl ([^"]*)" style="/,'<div class="lbl $1" style="transform:'+tf+';');
+    var pg='<div class="pg" style="width:'+pw+'mm;height:'+ph+'mm">'+l+'</div>';
+    for(var i=0;i<it.n;i++) html+=pg;
+  });
+  $("sheet").innerHTML=html;
+  $("pagecss").textContent=$("autopage").checked?"@page{margin:0}":"@page{size:"+pw+"mm "+ph+"mm;margin:0}";
+  window.print();
+};
+$("file").addEventListener("change",function(){
+  var f=this.files[0]; if(!f) return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var text=decode(rd.result); ingest(text,f.name);
+      store("lp_csv",text); store("lp_name",f.name);
+    }catch(err){ $("status").textContent="خطأ: "+err.message }
+  };
+  rd.readAsArrayBuffer(f);
+  this.value="";
+});
+
+/* ---------- الطباعة المباشرة بالبلوتوث (Web Bluetooth / BLE) ---------- */
+var bt={dev:null,ch:null};
+var BT_SERVICES=[0xff00,0xffe0,0xfff0,0x18f0,0xae30,0xfee7,"49535343-fe7d-4ae5-8fa9-9fafd205e455","e7810a71-73ae-499d-8c15-faa9aef0c3f2"];
+function btSay(t){ $("btstat").textContent=t; }
+function btDelay(ms){ return new Promise(function(r){setTimeout(r,ms)}); }
+window.btNativeStatus=function(t){ btSay(t); };
+function btB64(bytes){ var s="",CH=8192; for(var i=0;i<bytes.length;i+=CH) s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH)); return btoa(s); }
+async function btConnect(){
+  if(window.AndroidBT){
+    var r=AndroidBT.ensureConnected();
+    if(r==="NO_DEVICE"){ AndroidBT.choose(); throw new Error("اختر الطابعة من القائمة ثم اطبع من جديد"); }
+    if(r!=="ok") throw new Error(r);
+    btSay("متصل: "+AndroidBT.deviceName()); return;
+  }
+  if(!navigator.bluetooth) throw new Error("هذا المتصفح لا يدعم Web Bluetooth. استخدم Chrome على أندرويد أو ويندوز.");
+  if(bt.ch && bt.dev && bt.dev.gatt.connected) return;
+  if(!bt.dev){
+    bt.dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:BT_SERVICES});
+    bt.dev.addEventListener("gattserverdisconnected",function(){ bt.ch=null; btSay("انقطع الاتصال. اضغط اختيار الطابعة أو اطبع من جديد."); });
+  }
+  btSay("جاري الاتصال بـ "+(bt.dev.name||"الطابعة")+" ...");
+  var srv=await bt.dev.gatt.connect(), svcs=await srv.getPrimaryServices(), best=null, any=null;
+  for(var i=0;i<svcs.length;i++){
+    var chs=await svcs[i].getCharacteristics();
+    for(var j=0;j<chs.length;j++){
+      var pr=chs[j].properties;
+      if(pr.writeWithoutResponse&&!best) best=chs[j];
+      if((pr.write||pr.writeWithoutResponse)&&!any) any=chs[j];
+    }
+  }
+  bt.ch=best||any;
+  if(!bt.ch) throw new Error("ما لقيت قناة كتابة بالطابعة (ممكن تكون بلوتوث كلاسيكي غير BLE)");
+  btSay("متصل: "+(bt.dev.name||"الطابعة"));
+}
+async function btSend(bytes){
+  if(window.AndroidBT){ var rs=AndroidBT.send(btB64(bytes)); if(rs!=="ok") throw new Error(rs); return; }
+  var ch=parseInt($("btchunk").value,10)||100, wnr=!!bt.ch.properties.writeWithoutResponse;
+  for(var i=0;i<bytes.length;i+=ch){
+    var part=bytes.slice(i,i+ch);
+    if(wnr) await bt.ch.writeValueWithoutResponse(part); else await bt.ch.writeValue(part);
+    await btDelay(15);
+  }
+}
+function btJob(b,n,lang){
+  var enc=new TextEncoder(), W=b.W, H=b.H, rb=Math.ceil(W/8), data=new Uint8Array(b.bits);
+  var inv=$("btinv").checked, black1=(lang!=="TSPL");
+  if(inv!==black1) for(var i=0;i<data.length;i++) data[i]^=0xFF;      // الهدف: 1=اسود لـ ESC/ZPL ، 0=اسود لـ TSPL
+  var parts=[];
+  if(lang==="TSPL"){
+    var odd=(parseInt($("rot").value,10)||0)%180!==0;
+    var wmm=(W/(parseInt($("dpi").value,10)||203)*25.4), hmm=(H/(parseInt($("dpi").value,10)||203)*25.4);
+    var gap=num($("btgap").value); if(gap==null) gap=2;
+    parts.push(enc.encode("SIZE "+wmm.toFixed(1)+" mm,"+hmm.toFixed(1)+" mm\r\nGAP "+gap+" mm,0 mm\r\nDIRECTION 0\r\nCLS\r\nBITMAP 0,0,"+rb+","+H+",0,"));
+    parts.push(data); parts.push(enc.encode("\r\nPRINT "+n+",1\r\n"));
+  } else if(lang==="ZPL"){
+    var hex="", tot=data.length;
+    for(var k=0;k<tot;k++) hex+=(data[k]<16?"0":"")+data[k].toString(16).toUpperCase();
+    parts.push(enc.encode("^XA^PW"+W+"^LL"+H+"^LH0,0^FO0,0^GFA,"+tot+","+tot+","+rb+","+hex+"^FS^PQ"+n+"^XZ"));
+  } else {
+    var hdr=new Uint8Array([0x1B,0x40,0x1D,0x76,0x30,0x00,rb&255,rb>>8,H&255,H>>8]);
+    for(var c=0;c<n;c++){ parts.push(hdr); parts.push(data); parts.push(new Uint8Array([0x1D,0x0C])); }
+  }
+  var len=0; parts.forEach(function(x){len+=x.length}); var out=new Uint8Array(len), p=0;
+  parts.forEach(function(x){ out.set(x,p); p+=x.length; });
+  return out;
+}
+async function btPrintItems(items){
+  try{
+    await btConnect();
+    var lang=$("btlang").value, dpi=parseInt($("dpi").value,10)||203, total=0;
+    for(var i=0;i<items.length;i++){
+      var b=labelBits(items[i].o,dpi), n=items[i].n;
+      btSay("جاري الطباعة: "+(items[i].o.desc||"")+" ×"+n);
+      await btSend(btJob(b,n,lang)); total+=n;
+      await btDelay(200);
+    }
+    btSay("تمت الطباعة ("+total+" ملصق). متصل: "+(window.AndroidBT?AndroidBT.deviceName():(bt.dev&&bt.dev.name)||""));
+  }catch(e){
+    if(e&&e.name==="NotFoundError") btSay("لم يتم اختيار طابعة.");
+    else btSay("خطأ: "+(e&&e.message?e.message:e));
+  }
+}
+$("btconnect").onclick=async function(){
+  if(window.AndroidBT){ AndroidBT.choose(); return; }
+  try{ bt.dev=null; bt.ch=null; await btConnect(); }catch(e){ btSay(e&&e.name==="NotFoundError"?"لم يتم اختيار طابعة.":"خطأ: "+(e&&e.message?e.message:e)); }
+};
+$("bttest").onclick=function(){
+  btPrintItems([{o:{full:3800,sp:null,cur:"ل.س",mat:"TEST",bc:"1234567890",desc:"ملصق تجريبي"},n:1}]);
+};
+
+/* ---------- تصدير PDF ---------- */
+function labelBits(o,dpi){
+  var w=num($("w").value)||32,h=num($("h").value)||16,k=dpi/25.4;
+  var W=Math.round(w*k),H=Math.round(h*k);
+  var c=document.createElement("canvas");c.width=W;c.height=H;
+  var g=c.getContext("2d");
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#000";g.strokeStyle="#000";g.textBaseline="middle";
+  var ar=$("ar").checked, one=$("oneline").checked;
+  var two=o.sp!=null&&o.sp<o.full&&!one&&!$("oldonly").checked;
+  var sm=$("showmat").checked&&o.mat?String(o.mat):"", bn=$("showbc").checked&&o.bc?String(o.bc).trim():"", xn=(sm?1:0)+(bn?1:0);
+  var fmm=Math.min(h*(two?(xn===2?.24:(xn===1?.27:.33)):(xn?.34:.4)),(w-4.4)/5.6), fs=fmm*k;
+  g.font="bold "+fs+"px Arial, Tahoma, sans-serif";
+  var pad=2.2*k, ox=(num($("ox").value)||0)*k, oy=(num($("oy").value)||0)*k;
+  var rowsd=two?[[o.full,true],[o.sp,false]]:[[(o.sp!=null&&o.sp<o.full&&one)?o.sp:o.full,false]];
+  var lh=fs*((xn&&two)?1.08:1.2), mfs=0, lhm=0, lhb=0;
+  if(xn){ mfs=Math.min(h*(xn===2?.13:.16),(w-4.4)/(Math.max(sm.length,bn.length,6)*.62))*k; if(sm) lhm=mfs*1.1; if(bn) lhb=mfs*1.1; }
+  var y0=(xn&&two)?(h*.045*k+oy):((H-lh*rowsd.length-lhm-lhb)/2+oy);
+  var xt=function(t,cy){ g.font="bold "+mfs+"px Arial, Tahoma, sans-serif"; g.textAlign="center"; g.direction="ltr"; g.fillText(t,W/2+ox,cy); g.font="bold "+fs+"px Arial, Tahoma, sans-serif"; };
+  if(sm) xt(sm,y0+lhm/2);
+  rowsd.forEach(function(r,i){
+    var cy=y0+lhm+lh*(i+.5), t=fmt(r[0],ar), xr=W-pad+ox;
+    g.textAlign="left";g.direction="rtl";g.fillText(o.cur,pad+ox,cy);
+    g.textAlign="right";g.direction="ltr";g.fillText(t,xr,cy);
+    if(r[1]){var m=g.measureText(t).width;g.lineWidth=Math.max(1,fs*.07);g.beginPath();g.moveTo(xr-m,cy);g.lineTo(xr,cy);g.stroke()}
+  });
+  if(bn) xt(bn,y0+lhm+lh*rowsd.length+lhb/2);
+  if($("frame").checked){g.lineWidth=Math.max(2,k*.35);g.strokeRect(g.lineWidth/2,g.lineWidth/2,W-g.lineWidth,H-g.lineWidth)}
+  var rot=parseInt($("rot").value,10)||0;
+  if(rot){
+    var odd=(rot===90||rot===270), f=document.createElement("canvas");
+    f.width=odd?H:W; f.height=odd?W:H;
+    var q=f.getContext("2d"); q.fillStyle="#fff"; q.fillRect(0,0,f.width,f.height);
+    if(rot===90){q.translate(H,0);q.rotate(Math.PI/2)}
+    else if(rot===270){q.translate(0,W);q.rotate(-Math.PI/2)}
+    else {q.translate(W,H);q.rotate(Math.PI)}
+    q.drawImage(c,0,0); c=f; g=q; W=f.width; H=f.height;
+  }
+  var d=g.getImageData(0,0,W,H).data, rb=Math.ceil(W/8), out=new Uint8Array(rb*H).fill(255);
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+    var p=(y*W+x)*4, lum=(d[p]*.3+d[p+1]*.59+d[p+2]*.11);
+    if(lum<150) out[y*rb+(x>>3)]&=~(0x80>>(x&7));
+  }
+  return {W:W,H:H,bits:out};
+}
+function buildPDF(pages,wmm,hmm){
+  var enc=new TextEncoder(), chunks=[], pos=0, offs=[];
+  function put(x){var b=typeof x==="string"?enc.encode(x):x;chunks.push(b);pos+=b.length}
+  var wp=(wmm*72/25.4).toFixed(2), hp=(hmm*72/25.4).toFixed(2), n=pages.length;
+  put("%PDF-1.4\n");
+  offs[1]=pos;put("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  var kids=[];for(var i=0;i<n;i++)kids.push((3+i*3)+" 0 R");
+  offs[2]=pos;put("2 0 obj\n<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+n+" >>\nendobj\n");
+  pages.forEach(function(pg,i){
+    var a=3+i*3,b=a+1,c=a+2;
+    offs[a]=pos;put(a+" 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+wp+" "+hp+"] /Resources << /XObject << /Im0 "+c+" 0 R >> >> /Contents "+b+" 0 R >>\nendobj\n");
+    var cs="q "+wp+" 0 0 "+hp+" 0 0 cm /Im0 Do Q";
+    offs[b]=pos;put(b+" 0 obj\n<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream\nendobj\n");
+    offs[c]=pos;put(c+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+pg.W+" /Height "+pg.H+" /ColorSpace /DeviceGray /BitsPerComponent 1 /Length "+pg.bits.length+" >>\nstream\n");
+    put(pg.bits);put("\nendstream\nendobj\n");
+  });
+  var total=3+n*3, xr=pos;
+  put("xref\n0 "+total+"\n0000000000 65535 f \n");
+  for(var j=1;j<total;j++) put(("0000000000"+offs[j]).slice(-10)+" 00000 n \n");
+  put("trailer\n<< /Size "+total+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF");
+  return new Blob(chunks,{type:"application/pdf"});
+}
+$("pdf").onclick=function(){
+  if(!queue.length) return;
+  var dpi=parseInt($("dpi").value,10)||203, w=num($("w").value)||32, h=num($("h").value)||16, pages=[], cache=[];
+  queue.forEach(function(it){var b=labelBits(it.o,dpi);for(var i=0;i<it.n;i++) pages.push(b)});
+  var rr=parseInt($("rot").value,10)||0, blob=(rr===90||rr===270)?buildPDF(pages,h,w):buildPDF(pages,w,h), a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="labels_"+w+"x"+h+"mm.pdf";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  say("تم تنزيل ملف PDF ("+pages.length+" ملصق). افتحه واطبعه من Adobe أو Sumatra.","ok");
+};
+["dpi","rot","btlang"].forEach(function(id){var v=load("lp_"+id); if(v) $(id).value=v; $(id).addEventListener("input",function(){store("lp_"+id,this.value)})});
+
+/* ---------- اخفاء/اظهار اعدادات الملصق ---------- */
+function setHidden(h){
+  $("setbody").style.display=h?"none":"";
+  $("setpin").style.display=h?"none":"";
+  $("togset").textContent=h?"إظهار الإعدادات":"إخفاء الإعدادات";
+  store("lp_sethide",h?"1":"0");
+}
+$("togset").onclick=function(){
+  var hidden=$("setbody").style.display==="none";
+  if(!hidden){
+    if(load("lp_pinasked")!=="1"){
+      var np=prompt("اختياري: اكتب رمزاً سرياً لحماية الإعدادات من التعديل (اتركه فارغاً إذا لا تريد رمزاً)");
+      store("lp_pinasked","1");
+      if(np&&np.trim()) store("lp_pin",np.trim());
+    }
+    setHidden(true);
+  } else {
+    var pin=load("lp_pin");
+    if(pin){
+      var x=prompt("اكتب الرمز لإظهار الإعدادات");
+      if(x===null) return;
+      if(x.trim()!==pin){ alert("الرمز غير صحيح"); return; }
+    }
+    setHidden(false);
+  }
+};
+$("setpin").onclick=function(){
+  var np=prompt("اكتب رمزاً جديداً لحماية الإعدادات (اتركه فارغاً لإلغاء الرمز)");
+  if(np===null) return;
+  np=np.trim();
+  if(np) store("lp_pin",np); else { try{localStorage.removeItem("lp_pin")}catch(e){} }
+  store("lp_pinasked","1");
+};
+setHidden(load("lp_sethide")==="1");
+if(window.AndroidBT){
+  if(load("lp_btmode")===null){ $("btmode").checked=true; store("lp_btmode","1"); }
+  btSay("تطبيق أندرويد: اضغط «اختيار الطابعة» (الطابعة لازم تكون مقترنة من إعدادات بلوتوث الجهاز).");
+}
+
+/* ---------- بدء التشغيل ---------- */
+["w","h","ox","oy","btgap","btchunk"].forEach(function(id){var v=load("lp_"+id); if(v) $(id).value=v});
+["ar","showmat","showbc","oneline","oldonly","frame","autopage","instant","btmode","btinv"].forEach(function(id){var v=load("lp_"+id); if(v!==null) $(id).checked=(v==="1")});
+var saved=load("lp_csv");
+if(saved){ try{ ingest(saved,(load("lp_name")||"الملف المحفوظ")+" (محفوظ)") }catch(e){} }
+draw();
+})();
+</script>
+</body>
+</html>
